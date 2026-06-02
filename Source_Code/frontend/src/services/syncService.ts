@@ -1,6 +1,7 @@
 // Sync Service: Handles connectivity state monitoring, sync queue processing to real AWS API Gateway endpoints, and data retention purging.
 
 import { dbService } from './dbService';
+import { getAccessToken, refreshAccessToken } from './authService';
 
 export interface SyncLog {
   timestamp: string;
@@ -86,26 +87,45 @@ class SyncService {
 
   // Backend API request implementation via fetch
   private async uploadToBackend(endpoint: string, method: 'POST' | 'PUT', payload: any): Promise<boolean> {
-    const BASE_URL = (import.meta as any).env?.VITE_API_URL;
+    // Allow runtime override from Settings or fall back to build-time env var
+    const runtimeUrl = localStorage.getItem('nhai_backend_endpoint');
+    const envUrl = (import.meta as any).env?.VITE_API_URL;
+    const BASE_URL = runtimeUrl || envUrl;
     if (!BASE_URL) {
-      throw new Error('VITE_API_URL must be configured for backend sync');
+      this.addLog('No backend URL configured (VITE_API_URL or nhai_backend_endpoint). Aborting sync.', 'error');
+      return false;
     }
 
     // Parse the endpoint format (e.g., 'POST /workers' -> '/workers')
     const routePath = endpoint.includes(' ') ? endpoint.split(' ')[1] : endpoint;
     const url = `${BASE_URL}${routePath}`;
 
-    try {
-      this.addLog(`Sending fetch request to backend: ${method} ${routePath}...`, 'pending');
-      
-      const response = await fetch(url, {
+    const makeRequest = async (token?: string | null) => {
+      const headers: any = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      return fetch(url, {
         method: method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
+        headers,
         body: JSON.stringify(payload)
       });
+    };
+
+    try {
+      this.addLog(`Sending fetch request to backend: ${method} ${routePath}...`, 'pending');
+
+      let token = getAccessToken();
+      let response = await makeRequest(token);
+      // If unauthorized, attempt token refresh once
+      if (response.status === 401) {
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          response = await makeRequest(newToken);
+        }
+      }
 
       if (response.ok) {
         let responseData = {};

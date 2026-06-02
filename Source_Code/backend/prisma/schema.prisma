@@ -3,26 +3,17 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  ADMIN
-  SUPERVISOR
-}
-
-enum ReviewStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
+// Enums removed for SQLite compatibility. Use string fields instead.
 
 model User {
   id            String         @id @default(cuid())
   email         String         @unique
   password      String
-  role          UserRole       @default(SUPERVISOR)
+  role          String         @default("SUPERVISOR")
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
 }
@@ -41,9 +32,10 @@ model Worker {
   workerId        String   @unique
   name            String
   siteId          String
-  embeddingFront  Json
-  embeddingLeft   Json
-  embeddingRight  Json
+  // JSON fields stored as text (stringified) for SQLite compatibility
+  embeddingFront  String
+  embeddingLeft   String
+  embeddingRight  String
   createdAt       DateTime @default(now())
   synced          Boolean  @default(false)
   attendances     Attendance[] @relation("WorkerAttendances")
@@ -65,10 +57,11 @@ model Attendance {
 model UnverifiedAttendance {
   id            String       @id @default(cuid())
   attendanceId  String       @unique
-  embedding     Json
+  // embedding stored as string (base64 or json string)
+  embedding     String
   siteId        String
   timestamp     DateTime
-  reviewStatus  ReviewStatus @default(PENDING)
+  reviewStatus  String       @default("PENDING")
   reviewedBy    String?
   reviewedAt    DateTime?
 }

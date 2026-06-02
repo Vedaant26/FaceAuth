@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { prisma } from '../prismaClient';
+import { prisma } from '../prismaClient.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'secret';
