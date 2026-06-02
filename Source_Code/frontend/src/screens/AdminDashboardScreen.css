@@ -1,0 +1,218 @@
+.admin-dashboard-screen {
+  padding: var(--spacing-xl);
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.dashboard-container h1 {
+  color: var(--color-deep-navy);
+  margin-bottom: var(--spacing-xl);
+  font-size: 2rem;
+}
+
+.kpi-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+.kpi-card {
+  background: linear-gradient(135deg, var(--color-deep-navy) 0%, var(--color-royal-blue) 100%);
+  color: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  transition: all 0.3s ease;
+}
+
+.kpi-card:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+}
+
+.kpi-card h3 {
+  margin: 0 0 var(--spacing-md) 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.kpi-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.kpi-value.pending {
+  color: var(--color-golden-yellow);
+}
+
+.charts-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+.attendance-rate-display {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg) 0;
+}
+
+.rate-circle {
+  width: 200px;
+  height: 200px;
+  flex-shrink: 0;
+}
+
+.rate-circle svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rate-text {
+  font-size: 32px;
+  font-weight: 700;
+  fill: var(--color-bright-blue);
+}
+
+.rate-info {
+  flex: 1;
+}
+
+.rate-info p {
+  font-size: 1.1rem;
+  color: var(--color-deep-navy);
+  margin: 0;
+}
+
+.trend-chart {
+  width: 100%;
+  height: 250px;
+  margin: var(--spacing-lg) 0;
+}
+
+.trend-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Holiday Management */
+.holiday-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.holiday-header h2 {
+  margin: 0;
+}
+
+.holiday-form {
+  background-color: var(--color-light-gray);
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-lg);
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: var(--spacing-lg);
+  align-items: end;
+}
+
+.holiday-form .form-group {
+  margin-bottom: 0;
+}
+
+.holiday-form .form-group label {
+  margin-bottom: var(--spacing-sm);
+}
+
+.holiday-form input {
+  margin-bottom: 0;
+}
+
+.holiday-form .btn {
+  margin-top: 0;
+}
+
+.holidays-list {
+  margin-top: var(--spacing-lg);
+}
+
+.holidays-list table {
+  width: 100%;
+}
+
+.holidays-list th {
+  background-color: var(--color-light-gray);
+}
+
+.holidays-list button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 0.85rem;
+}
+
+.no-holidays {
+  text-align: center;
+  color: var(--color-medium-gray);
+  padding: var(--spacing-lg);
+  font-style: italic;
+}
+
+@media (max-width: 1024px) {
+  .charts-section {
+    grid-template-columns: 1fr;
+  }
+
+  .attendance-rate-display {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .rate-circle {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-dashboard-screen {
+    padding: var(--spacing-lg);
+  }
+
+  .dashboard-container h1 {
+    font-size: 1.5rem;
+  }
+
+  .kpi-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+  }
+
+  .kpi-card {
+    padding: var(--spacing-lg);
+  }
+
+  .kpi-value {
+    font-size: 2rem;
+  }
+
+  .holiday-form {
+    grid-template-columns: 1fr;
+  }
+
+  .holiday-form .btn {
+    width: 100%;
+  }
+
+  .trend-chart {
+    height: 200px;
+  }
+}

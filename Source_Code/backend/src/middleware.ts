@@ -6,10 +6,13 @@ const JWT_SECRET = process.env.JWT_SECRET || 'secret';
 
 export interface AuthRequest extends Request {
   user?: {
-    id: string;
-    email: string;
+    userId?: string;
+    adminId?: string;
+    email?: string;
     role: string;
     workerId?: string | null;
+    username?: string;
+    siteId?: string;
   };
 }
 
@@ -21,8 +24,24 @@ export function authenticateToken(req: AuthRequest, res: Response, next: NextFun
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { userId: string; role: string; email: string; workerId?: string | null };
-    req.user = { id: payload.userId, email: payload.email, role: payload.role, workerId: payload.workerId || null };
+    const payload = jwt.verify(token, JWT_SECRET) as any;
+    
+    // Support both user (worker) and admin authentication
+    if (payload.userId) {
+      req.user = {
+        userId: payload.userId,
+        email: payload.email,
+        role: payload.role,
+        workerId: payload.workerId || null
+      };
+    } else if (payload.adminId) {
+      req.user = {
+        adminId: payload.adminId,
+        username: payload.username,
+        role: payload.role
+      };
+    }
+    
     next();
   } catch (error) {
     return res.status(401).json({ message: 'Invalid token' });

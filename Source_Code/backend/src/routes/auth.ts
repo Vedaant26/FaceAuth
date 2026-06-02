@@ -78,9 +78,26 @@ router.post('/login', async (req, res) => {
 });
 
 router.post('/signup', async (req, res) => {
-  const { email, password, name, workerId, siteId } = req.body;
+  const {
+    email,
+    password,
+    name,
+    workerId,
+    siteId,
+    fullName,
+    age,
+    dob,
+    aadhaarNumber,
+    phone,
+    jobRole,
+    worksiteName,
+    workLocation,
+    state,
+    profilePhoto
+  } = req.body;
+
   if (!email || !password || !name || !workerId || !siteId) {
-    return res.status(400).json({ message: 'Name, email, password, worker ID, and site ID are required' });
+    return res.status(400).json({ message: 'Email, password, name, worker ID, and site ID are required' });
   }
 
   const normalizedEmail = String(email).toLowerCase().trim();
@@ -99,6 +116,8 @@ router.post('/signup', async (req, res) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
+  const hashedAadhaar = aadhaarNumber ? await bcrypt.hash(aadhaarNumber, 10) : null;
+
   await prisma.user.create({
     data: {
       email: normalizedEmail,
@@ -108,7 +127,17 @@ router.post('/signup', async (req, res) => {
       name: String(name).trim(),
       workerId: normalizedWorkerId,
       siteId: String(siteId).trim(),
-    },
+      fullName: fullName ? String(fullName).trim() : null,
+      age: age ? parseInt(age) : null,
+      dob: dob ? new Date(dob) : null,
+      aadhaarNumber: hashedAadhaar,
+      phone: phone ? String(phone).trim() : null,
+      jobRole: jobRole ? String(jobRole).trim() : null,
+      worksiteName: worksiteName ? String(worksiteName).trim() : null,
+      workLocation: workLocation ? String(workLocation).trim() : null,
+      state: state ? String(state).trim() : null,
+      profilePhoto: profilePhoto || null
+    }
   });
 
   return res.status(201).json({ message: 'Signup request submitted. Await admin approval.' });
@@ -180,6 +209,118 @@ router.post('/logout', async (req, res) => {
 
   await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
   return res.json({ message: 'Logged out' });
+});
+
+// Admin login
+router.post('/admin/login', async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ message: 'Username and password are required' });
+  }
+
+  const admin = await prisma.adminUser.findUnique({
+    where: { username }
+  });
+
+  if (!admin) {
+    return res.status(401).json({ message: 'Invalid credentials' });
+  }
+
+  const passwordMatches = await bcrypt.compare(password, admin.passwordHash);
+  if (!passwordMatches) {
+    return res.status(401).json({ message: 'Invalid credentials' });
+  }
+
+  const accessToken = jwt.sign(
+    { adminId: admin.id, username: admin.username, role: 'ADMIN' },
+    JWT_SECRET,
+    { expiresIn: ACCESS_TOKEN_EXPIRES_IN }
+  );
+
+  const refreshToken = jwt.sign(
+    { adminId: admin.id, username: admin.username, role: 'ADMIN' },
+    REFRESH_TOKEN_SECRET,
+    { expiresIn: REFRESH_TOKEN_EXPIRES_IN }
+  );
+
+  return res.json({
+    accessToken,
+    refreshToken,
+    role: 'ADMIN',
+    username: admin.username,
+    forceChange: admin.forceChange
+  });
+});
+
+// Initialize default admin (one-time setup)
+router.post('/admin/init', async (req, res) => {
+  const { adminPassword } = req.body;
+
+  try {
+    const existingAdmin = await prisma.adminUser.findUnique({
+      where: { username: 'admin' }
+    });
+
+    if (existingAdmin) {
+      return res.status(400).json({ message: 'Admin already initialized' });
+    }
+
+    const hashedPassword = await bcrypt.hash(adminPassword || 'Admin@NHAI123', 10);
+
+    const admin = await prisma.adminUser.create({
+      data: {
+        username: 'admin',
+        email: 'admin@nhai.gov.in',
+        passwordHash: hashedPassword,
+        forceChange: true
+      }
+    });
+
+    return res.json({
+      message: 'Admin initialized successfully',
+      username: admin.username,
+      forceChange: admin.forceChange
+    });
+  } catch (error) {
+    console.error('Error initializing admin:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
+// Admin change password
+router.post('/admin/change-password', authenticateToken, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const adminId = (req as any).user.adminId;
+
+    if (!adminId) {
+      return res.status(401).json({ message: 'Not authorized' });
+    }
+
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: adminId }
+    });
+
+    if (!admin) {
+      return res.status(404).json({ message: 'Admin not found' });
+    }
+
+    const passwordMatches = await bcrypt.compare(currentPassword, admin.passwordHash);
+    if (!passwordMatches) {
+      return res.status(401).json({ message: 'Current password is incorrect' });
+    }
+
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.adminUser.update({
+      where: { id: adminId },
+      data: { passwordHash: hashedNewPassword, forceChange: false }
+    });
+
+    return res.json({ message: 'Password changed successfully' });
+  } catch (error) {
+    console.error('Error changing password:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
 });
 
 export default router;

@@ -10,16 +10,36 @@ datasource db {
 // Enums removed for SQLite compatibility. Use string fields instead.
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  password      String
-  name          String?
-  workerId      String?         @unique
-  siteId        String?
-  role          String         @default("SUPERVISOR")
-  status        String         @default("ACTIVE")
-  createdAt     DateTime       @default(now())
-  refreshTokens RefreshToken[]
+  id                     String                    @id @default(cuid())
+  email                  String                    @unique
+  password               String
+  name                   String?
+  workerId               String?                   @unique
+  siteId                 String?
+  role                   String                    @default("SUPERVISOR")
+  status                 String                    @default("ACTIVE")
+  
+  // Worker-specific fields
+  fullName               String?
+  age                    Int?
+  dob                    DateTime?
+  aadhaarNumber          String?                   // Hashed for security
+  phone                  String?
+  jobRole                String?
+  worksiteName           String?
+  workLocation           String?
+  state                  String?
+  profilePhoto           String?                   // Path or base64
+  rejectionReason        String?
+  forceResetRequired     Boolean                   @default(false)
+  passwordChangeRequestId String?
+  
+  // Relations
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @default(now()) @updatedAt
+  refreshTokens          RefreshToken[]
+  attendances            Attendance[]
+  passwordChangeRequests PasswordChangeRequest[]
 }
 
 model RefreshToken {
@@ -42,7 +62,6 @@ model Worker {
   embeddingRight  String
   createdAt       DateTime @default(now())
   synced          Boolean  @default(false)
-  attendances     Attendance[] @relation("WorkerAttendances")
 }
 
 model Attendance {
@@ -55,7 +74,18 @@ model Attendance {
   verified        String
   livenessPassed  Boolean
   synced          Boolean  @default(false)
-  worker          Worker?  @relation(fields: [workerId], references: [workerId], onDelete: SetNull, name: "WorkerAttendances")
+  
+  // New fields for detailed tracking
+  status          String   @default("PRESENT") // PRESENT, ABSENT, HOLIDAY
+  checkInTime     DateTime?
+  checkOutTime    DateTime?
+  faceMatchScore  Float?
+  overrideByAdmin Boolean  @default(false)
+  overrideReason  String?
+  
+  worker          User?    @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
 }
 
 model UnverifiedAttendance {
@@ -68,4 +98,37 @@ model UnverifiedAttendance {
   reviewStatus  String       @default("PENDING")
   reviewedBy    String?
   reviewedAt    DateTime?
+}
+
+model PasswordChangeRequest {
+  id              String   @id @default(cuid())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  newPasswordHash String
+  status          String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  rejectionReason String?
+  requestedAt     DateTime @default(now())
+  resolvedAt      DateTime?
+  resolvedByAdmin String?
+  
+  @@unique([userId]) // Only one pending request per user
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @unique
+  label     String   // e.g., "Republic Day", "Site Closure"
+  createdByAdmin String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  forceChange  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

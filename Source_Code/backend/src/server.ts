@@ -3,6 +3,9 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 import syncRoutes from './routes/sync.js';
+import adminRoutes from './routes/admin.js';
+import workerRoutes from './routes/worker.js';
+import managementRoutes from './routes/management.js';
 import { prisma } from './prismaClient.js';
 
 dotenv.config();
@@ -13,8 +16,11 @@ const port = Number(process.env.PORT || 4001);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-// Mount auth routes under /api/auth to match frontend expectations
+// Mount routes
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/worker', workerRoutes);
+app.use('/api/admin/management', managementRoutes);
 app.use('/api', syncRoutes);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
