@@ -8,12 +8,13 @@ import { prisma } from './prismaClient.js';
 dotenv.config();
 
 const app = express();
-const port = Number(process.env.PORT || 4000);
+const port = Number(process.env.PORT || 4001);
 
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-app.use('/auth', authRoutes);
+// Mount auth routes under /api/auth to match frontend expectations
+app.use('/api/auth', authRoutes);
 app.use('/api', syncRoutes);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));

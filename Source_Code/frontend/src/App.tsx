@@ -3,22 +3,24 @@ import { Layout } from './components/Layout';
 import { LoginScreen } from './screens/LoginScreen';
 import { AdminDashboard } from './screens/AdminDashboard';
 import { SupervisorDashboard } from './screens/SupervisorDashboard';
+import { WorkerDashboard } from './screens/WorkerDashboard';
 import { AddWorkerScreen } from './screens/AddWorkerScreen';
 import { AttendanceScannerScreen } from './screens/AttendanceScannerScreen';
 import { WorkerDirectoryScreen } from './screens/WorkerDirectoryScreen';
 import { AdminReviewScreen } from './screens/AdminReviewScreen';
+import { WorkerApprovalScreen } from './screens/WorkerApprovalScreen';
 import { SyncCenterScreen } from './screens/SyncCenterScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { logout, getUserRole } from './services/authService';
 
 function App() {
-  const [role, setRole] = useState<'guest' | 'admin' | 'supervisor'>(() => {
+  const [role, setRole] = useState<'guest' | 'admin' | 'supervisor' | 'worker'>(() => {
     const existingRole = getUserRole();
     return existingRole || 'guest';
   });
   const [currentScreen, setCurrentScreen] = useState<string>('dashboard');
 
-  const handleLogin = (selectedRole: 'admin' | 'supervisor') => {
+  const handleLogin = (selectedRole: 'admin' | 'supervisor' | 'worker') => {
     setRole(selectedRole);
     setCurrentScreen('dashboard');
   };
@@ -37,7 +39,6 @@ function App() {
     );
   }
 
-  // Active Screen Selector
   const renderScreen = () => {
     if (role === 'admin') {
       switch (currentScreen) {
@@ -49,6 +50,8 @@ function App() {
           return <WorkerDirectoryScreen onBack={() => setCurrentScreen('dashboard')} />;
         case 'admin_review':
           return <AdminReviewScreen onBack={() => setCurrentScreen('dashboard')} />;
+        case 'worker_approval':
+          return <WorkerApprovalScreen onBack={() => setCurrentScreen('dashboard')} />;
         case 'sync_center':
           return <SyncCenterScreen onBack={() => setCurrentScreen('dashboard')} />;
         case 'settings':
@@ -56,7 +59,9 @@ function App() {
         default:
           return <AdminDashboard onNavigate={setCurrentScreen} />;
       }
-    } else { // supervisor
+    }
+
+    if (role === 'supervisor') {
       switch (currentScreen) {
         case 'dashboard':
           return <SupervisorDashboard onNavigate={setCurrentScreen} />;
@@ -70,6 +75,19 @@ function App() {
           return <SupervisorDashboard onNavigate={setCurrentScreen} />;
       }
     }
+
+    if (role === 'worker') {
+      switch (currentScreen) {
+        case 'dashboard':
+          return <WorkerDashboard onNavigate={setCurrentScreen} />;
+        case 'settings':
+          return <SettingsScreen onBack={() => setCurrentScreen('dashboard')} />;
+        default:
+          return <WorkerDashboard onNavigate={setCurrentScreen} />;
+      }
+    }
+
+    return <AdminDashboard onNavigate={setCurrentScreen} />;
   };
 
   return (

@@ -9,6 +9,7 @@ export interface AuthRequest extends Request {
     id: string;
     email: string;
     role: string;
+    workerId?: string | null;
   };
 }
 
@@ -20,8 +21,8 @@ export function authenticateToken(req: AuthRequest, res: Response, next: NextFun
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { userId: string; role: string; email: string };
-    req.user = { id: payload.userId, email: payload.email, role: payload.role };
+    const payload = jwt.verify(token, JWT_SECRET) as { userId: string; role: string; email: string; workerId?: string | null };
+    req.user = { id: payload.userId, email: payload.email, role: payload.role, workerId: payload.workerId || null };
     next();
   } catch (error) {
     return res.status(401).json({ message: 'Invalid token' });
