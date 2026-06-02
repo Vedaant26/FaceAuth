@@ -1,4 +1,4 @@
-// Sync Service: Handles connectivity state monitoring, sync queue processing to real AWS API Gateway endpoints, and data retention purging.
+// Sync Service: Handles connectivity state monitoring, sync queue processing to backend API endpoints, and data retention purging.
 
 import { dbService } from './dbService';
 import { getAccessToken, refreshAccessToken } from './authService';

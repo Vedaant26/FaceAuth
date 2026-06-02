@@ -9,9 +9,13 @@ import { WorkerDirectoryScreen } from './screens/WorkerDirectoryScreen';
 import { AdminReviewScreen } from './screens/AdminReviewScreen';
 import { SyncCenterScreen } from './screens/SyncCenterScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { logout, getUserRole } from './services/authService';
 
 function App() {
-  const [role, setRole] = useState<'guest' | 'admin' | 'supervisor'>('guest');
+  const [role, setRole] = useState<'guest' | 'admin' | 'supervisor'>(() => {
+    const existingRole = getUserRole();
+    return existingRole || 'guest';
+  });
   const [currentScreen, setCurrentScreen] = useState<string>('dashboard');
 
   const handleLogin = (selectedRole: 'admin' | 'supervisor') => {
@@ -20,6 +24,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    logout();
     setRole('guest');
     setCurrentScreen('dashboard');
   };

@@ -110,7 +110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </div>
           <div className="mt-4">
             <h3 className="text-lg font-black tracking-tight mb-1 uppercase">Sync Center Monitor</h3>
-            <p className="text-xs opacity-75">Inspect queue logs, serialized payloads, and trigger manual synchronization to AWS endpoints.</p>
+            <p className="text-xs opacity-75">Inspect queue logs, serialized payloads, and trigger manual synchronization to backend endpoints.</p>
           </div>
         </div>
 

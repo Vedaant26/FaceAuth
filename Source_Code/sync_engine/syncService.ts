@@ -84,27 +84,58 @@ class SyncService {
     this.listeners.forEach(l => l());
   }
 
-  // Real AWS API Request implementation via fetch
-  private async uploadToAWS(endpoint: string, method: 'POST' | 'PUT', payload: any): Promise<boolean> {
-    const AWS_BASE_URL = (import.meta as any).env?.VITE_AWS_API_URL || 'https://api.nhai-datalake-gateway.ap-south-1.amazonaws.com/prod';
-    
-    // Parse the endpoint format (e.g., 'POST /workers' -> '/workers')
-    const routePath = endpoint.includes(' ') ? endpoint.split(' ')[1] : endpoint;
-    const url = `${AWS_BASE_URL}${routePath}`;
+  // Backend API request implementation via fetch
+  private async uploadToBackend(endpoint: string, method: 'POST' | 'PUT', payload: any): Promise<boolean> {
+    const runtimeUrl = localStorage.getItem('nhai_backend_endpoint');
+    const envUrl = (import.meta as any).env?.VITE_API_URL;
+    const BASE_URL = runtimeUrl || envUrl;
+    if (!BASE_URL) {
+      this.addLog('No backend URL configured (VITE_API_URL or nhai_backend_endpoint). Aborting sync.', 'error');
+      return false;
+    }
 
-    try {
-      this.addLog(`Sending fetch request to AWS: ${method} ${routePath}...`, 'pending');
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          // API Key authorization for AWS API Gateway
-          'x-api-key': (import.meta as any).env?.VITE_AWS_API_KEY || ''
-        },
+    const routePath = endpoint.includes(' ') ? endpoint.split(' ')[1] : endpoint;
+    const url = `${BASE_URL}${routePath}`;
+
+    const makeRequest = async (token?: string | null) => {
+      const headers: any = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      return fetch(url, {
+        method,
+        headers,
         body: JSON.stringify(payload)
       });
+    };
+
+    try {
+      this.addLog(`Sending fetch request to backend: ${method} ${routePath}...`, 'pending');
+
+      const token = localStorage.getItem('access_token');
+      let response = await makeRequest(token);
+      if (response.status === 401) {
+        const refreshToken = localStorage.getItem('refresh_token');
+        if (refreshToken) {
+          const refreshResponse = await fetch(`${BASE_URL}/auth/refresh`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({ refreshToken })
+          });
+
+          if (refreshResponse.ok) {
+            const refreshData = await refreshResponse.json();
+            localStorage.setItem('access_token', refreshData.accessToken);
+            response = await makeRequest(refreshData.accessToken);
+          }
+        }
+      }
 
       if (response.ok) {
         let responseData = {};
@@ -113,18 +144,18 @@ class SyncService {
         } catch (e) {
           // OK but not JSON payload returned
         }
-        console.log(`AWS Sync Success [${method}] ${url}`, responseData);
-        this.addLog(`AWS Sync Success [${method}] ${routePath} (HTTP ${response.status})`, 'success');
+        console.log(`Backend sync success [${method}] ${url}`, responseData);
+        this.addLog(`Backend sync success [${method}] ${routePath} (HTTP ${response.status})`, 'success');
         return true;
       } else {
         const errorText = await response.text().catch(() => 'No error payload returned');
-        console.error(`AWS Sync Fail [${method}] ${url} - Status ${response.status}`, errorText);
-        this.addLog(`AWS Sync Fail [${method}] ${routePath} (HTTP ${response.status}): ${errorText.substring(0, 100)}`, 'error');
+        console.error(`Backend sync fail [${method}] ${url} - Status ${response.status}`, errorText);
+        this.addLog(`Backend sync fail [${method}] ${routePath} (HTTP ${response.status}): ${errorText.substring(0, 100)}`, 'error');
         return false;
       }
     } catch (error) {
-      console.error(`AWS Network Error [${method}] ${url}`, error);
-      this.addLog(`AWS Network Exception [${method}] ${routePath}: ${String(error)}`, 'error');
+      console.error(`Backend network error [${method}] ${url}`, error);
+      this.addLog(`Backend network exception [${method}] ${routePath}: ${String(error)}`, 'error');
       return false;
     }
   }
@@ -158,7 +189,7 @@ class SyncService {
           // Fetch worker details from DB
           const worker = await dbService.getWorker(item.entity_id);
           if (worker) {
-            success = await this.uploadToAWS('POST /workers', 'POST', {
+            success = await this.uploadToBackend('POST /workers', 'POST', {
               worker_id: worker.worker_id,
               name: worker.name,
               site_id: worker.site_id,
@@ -176,7 +207,7 @@ class SyncService {
           const allAttendance = await dbService.getAllAttendance();
           const attendance = allAttendance.find(a => a.attendance_id === item.entity_id);
           if (attendance) {
-            success = await this.uploadToAWS('POST /attendance', 'POST', {
+            success = await this.uploadToBackend('POST /attendance', 'POST', {
               attendance_id: attendance.attendance_id,
               worker_id: attendance.worker_id,
               site_id: attendance.site_id,
@@ -190,7 +221,7 @@ class SyncService {
             const allUnverified = await dbService.getUnverifiedAttendance();
             const unverified = allUnverified.find(u => u.attendance_id === item.entity_id);
             if (unverified) {
-              success = await this.uploadToAWS('POST /attendance', 'POST', {
+              success = await this.uploadToBackend('POST /attendance', 'POST', {
                 attendance_id: unverified.attendance_id,
                 worker_id: 'unassigned',
                 site_id: unverified.site_id,
@@ -210,7 +241,7 @@ class SyncService {
           const allUnverified = await dbService.getUnverifiedAttendance();
           const reviewed = allUnverified.find(u => u.attendance_id === item.entity_id);
           if (reviewed && reviewed.review_status !== 'pending') {
-            success = await this.uploadToAWS('PUT /attendance/review', 'PUT', {
+            success = await this.uploadToBackend('PUT /attendance/review', 'PUT', {
               attendance_id: reviewed.attendance_id,
               review_status: reviewed.review_status,
               reviewed_by: reviewed.reviewed_by,

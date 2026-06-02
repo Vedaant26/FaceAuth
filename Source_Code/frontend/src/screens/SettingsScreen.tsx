@@ -17,7 +17,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
     localStorage.getItem('nhai_force_fallback_model') === 'true'
   );
   const [backendEndpoint, setBackendEndpoint] = useState(() => 
-    localStorage.getItem('nhai_backend_endpoint') || 'http://localhost:4000/api'
+    localStorage.getItem('nhai_backend_endpoint') || 'http://localhost:4001/api'
   );
 
   const [saving, setSaving] = useState(false);

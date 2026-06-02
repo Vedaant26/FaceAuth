@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Keypad } from '../components/Keypad';
 import { dbService } from '../services/dbService';
 import { syncService } from '../services/syncService';
+import { login } from '../services/authService';
 
 interface LoginScreenProps {
   onLoginSuccess: (role: 'admin' | 'supervisor') => void;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
-  const [pin, setPin] = useState('');
+  const [email, setEmail] = useState('admin@example.com');
+  const [password, setPassword] = useState('Admin123!');
+  const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [stats, setStats] = useState({ totalWorkers: 0, pendingSyncCount: 0 });
 
@@ -28,38 +30,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     };
 
     loadStats();
-    
-    // Listen for sync updates to refresh stats
     const unsubscribe = syncService.subscribe(loadStats);
     return () => unsubscribe();
   }, []);
 
-  const handlePinComplete = (enteredPin: string) => {
-    // Hardcoded roles PIN:
-    // Admin: 888888
-    // Supervisor: 123456
-    if (enteredPin === '888888') {
-      setErrorMsg(null);
-      onLoginSuccess('admin');
-    } else if (enteredPin === '123456') {
-      setErrorMsg(null);
-      onLoginSuccess('supervisor');
-    } else {
-      setPin('');
-      setErrorMsg('Invalid Secure Auth PIN. Please try again.');
-      
-      // Shake animation trigger
-      const container = document.getElementById('pin-container');
-      if (container) {
-        container.classList.add('animate-bounce');
-        setTimeout(() => container.classList.remove('animate-bounce'), 500);
-      }
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const result = await login(email.trim(), password);
+      onLoginSuccess(result.role as 'admin' | 'supervisor');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Login failed');
+      setLoading(false);
     }
   };
 
   return (
     <div className="flex-grow flex flex-col items-center justify-center py-8 max-w-sm mx-auto w-full">
-      {/* Brand/Identity Header */}
       <div className="text-center mb-8">
         <div className="mb-4 inline-block bg-primary-fixed border border-primary/10 p-4 rounded-3xl shadow-sm">
           <span className="material-symbols-outlined text-primary text-5xl font-bold select-none">
@@ -67,45 +57,65 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           </span>
         </div>
         <h2 className="text-2xl font-black text-primary tracking-tight select-none uppercase">
-          Worker Authentication
+          Backend Authentication
         </h2>
         <p className="text-xs text-on-surface-variant max-w-[280px] mx-auto mt-1 opacity-70">
-          NHAI Hackathon 7.0 secure offline access control system.
+          Sign in with your backend account to authorize sync and audit actions.
         </p>
       </div>
 
-      {/* Database Quick Stats */}
-      <div className="w-full bg-surface-container-low border border-outline-variant p-3.5 rounded-2xl flex justify-around mb-6 text-center shadow-inner">
-        <div>
-          <p className="text-[10px] text-outline font-semibold tracking-wider uppercase">Enrolled Workers</p>
-          <p className="text-lg font-extrabold text-primary">{stats.totalWorkers}</p>
-        </div>
-        <div className="border-r border-outline-variant my-1" />
-        <div>
-          <p className="text-[10px] text-outline font-semibold tracking-wider uppercase">Pending Sync</p>
-          <p className={`text-lg font-extrabold ${stats.pendingSyncCount > 0 ? 'text-red-600' : 'text-secondary'}`}>
-            {stats.pendingSyncCount}
-          </p>
-        </div>
-      </div>
-
-      {/* PIN Input Section */}
-      <div className="w-full bg-white border border-outline-variant p-6 rounded-2xl shadow-md flex flex-col items-center gap-4">
+      <div className="w-full bg-white border border-outline-variant p-6 rounded-2xl shadow-md flex flex-col gap-4">
         {errorMsg && (
           <div className="w-full text-center text-xs text-error font-semibold bg-error-container/20 border border-error/20 p-2.5 rounded-lg">
             {errorMsg}
           </div>
         )}
-        
-        <Keypad
-          pin={pin}
-          onPinChange={setPin}
-          onComplete={handlePinComplete}
-        />
 
-        <div className="text-center mt-3 text-[10px] text-outline leading-tight font-medium">
-          <p>ADMIN PIN: <span className="font-bold">888888</span> &bull; SUPERVISOR PIN: <span className="font-bold">123456</span></p>
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="admin@example.com"
+              className="w-full px-4 py-3 border border-outline-variant rounded-2xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="w-full px-4 py-3 border border-outline-variant rounded-2xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-primary text-white py-3 rounded-2xl text-sm font-bold hover:brightness-110 active:scale-[0.98] transition disabled:opacity-50"
+          >
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <div className="text-[10px] text-on-surface-variant leading-relaxed">
+          Connect to the backend server configured in Settings, then use your administrator or supervisor account.
         </div>
+      </div>
+
+      <div className="w-full bg-surface-container-low border border-outline-variant p-4 rounded-2xl text-xs text-on-surface-variant text-center mt-6">
+        Default dev account: admin@example.com / Admin123!
+      </div>
+
+      <div className="w-full bg-surface-container-low border border-outline-variant p-4 rounded-2xl text-xs text-on-surface-variant text-center mt-4">
+        Worker records: {stats.totalWorkers} enrolled · Pending sync: {stats.pendingSyncCount}
       </div>
     </div>
   );

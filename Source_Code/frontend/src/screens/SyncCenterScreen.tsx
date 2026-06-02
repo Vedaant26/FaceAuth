@@ -58,7 +58,7 @@ export const SyncCenterScreen: React.FC<SyncCenterScreenProps> = ({ onBack }) =>
         </button>
         <div>
           <h2 className="text-2xl font-black text-primary tracking-tight">SYNC CENTER</h2>
-          <p className="text-xs text-on-surface-variant">Manage network sync queue and AWS upload status</p>
+          <p className="text-xs text-on-surface-variant">Manage network sync queue and backend upload status</p>
         </div>
       </div>
 
