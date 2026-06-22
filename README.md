@@ -1,20 +1,3 @@
-# NHAI Hackathon Submission Bundle
-
-## Quick Access
-NHAI Hackathon 7.0 - External Resources
-
-Demo Video:
-https://drive.google.com/file/d/12SCRLxTvnG1UU48WrCYxWR1EP7TerZTx/view?usp=sharing
-
-Complete Submission Package:
-https://drive.google.com/drive/folders/1dVtBQxRL0AzffpynbjeVed_l7c3uaXwr?usp=sharing
-
-Presentation (PPT/PDF):
-https://docs.google.com/presentation/d/1UiCLw2MV1g6IX_5-qVeq9xRUgo_6xfzp/edit?usp=sharing&ouid=117524661757457119809&rtpof=true&sd=true
-
-GitHub Repository:
-https://github.com/PIYUSH-BHAVSAR/NHAI-Hackathon-7-FaceAuth
-
 
 Notes:
 
